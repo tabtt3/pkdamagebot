@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { runCalc } from './calc.js';
 import { interactive } from './interactive.js';
 import { renderPng } from './render.js';
+import { loadImages } from './sprites.js';
 
 const HELP = `使い方:
   npm run calc                                        対話形式で入力
@@ -96,7 +97,7 @@ try {
     },
   });
 
-  const png = renderPng(view);
+  const png = renderPng(view, await loadImages(view));
   const safe = (s: string) => s.replace(/[\\/:*?"<>|\s]+/g, '_');
   const out =
     values.out ?? path.join('out', `${safe(view.attacker.name)}-${safe(view.move.name)}-${safe(view.defender.name)}.png`);

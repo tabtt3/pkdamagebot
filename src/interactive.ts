@@ -8,6 +8,7 @@ import { runCalc, type FieldOptions } from './calc.js';
 import { abilitiesOf, ja, list, search as searchNames } from './names.js';
 import { applyTokens, parseStatRun, type SetSpec } from './parse.js';
 import { renderPng } from './render.js';
+import { loadImages } from './sprites.js';
 
 const gen = Generations.get(9);
 
@@ -327,7 +328,7 @@ export async function interactive() {
   for (;;) {
     try {
       const view = runCalc({ attacker: atk.spec, move: atk.move, defender: def, field: fieldState.field });
-      const png = renderPng(view);
+      const png = renderPng(view, await loadImages(view));
       const safe = (s: string) => s.replace(/[\\/:*?"<>|\s]+/g, '_');
       const out = path.join('out', `${safe(view.attacker.name)}-${safe(view.move.name)}-${safe(view.defender.name)}.png`);
       fs.mkdirSync('out', { recursive: true });

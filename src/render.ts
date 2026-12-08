@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import type { CalcView, SideView } from './calc.js';
+import type { RenderImages } from './sprites.js';
 
 const W = 1000;
 const H = 560;
@@ -62,31 +63,46 @@ function badge(x: number, y: number, label: string, color: string, size = 16, an
   };
 }
 
-function side(v: SideView, x: number, align: 'start' | 'end', role: string) {
-  const maxW = 410;
+const dataUri = (b: Buffer) => `data:image/png;base64,${b.toString('base64')}`;
+
+function side(v: SideView, x: number, align: 'start' | 'end', role: string, maxW: number, itemIcon?: Buffer) {
   const out: string[] = [];
-  out.push(text(x, 150, role, { size: 16, fill: '#8a93a6', anchor: align }));
-  out.push(text(x, 196, v.name, { size: 38, weight: 900, anchor: align, maxW }));
+  const dir = align === 'end' ? -1 : 1;
+  out.push(text(x, 140, role, { size: 16, fill: '#8a93a6', anchor: align }));
+  out.push(text(x, 184, v.name, { size: 38, weight: 900, anchor: align, maxW }));
 
   // タイプ／テラスタイプのバッジ
   let bx = x;
   const badges = v.types.map((t) => ({ label: t, color: typeColor(t) }));
-  if (v.teraType) badges.push({ label: `テラス:${v.teraType}`, color: typeColor(v.teraType) });
-  const ordered = align === 'end' ? [...badges].reverse() : badges;
-  for (const b of ordered) {
-    const r = badge(bx, 212, b.label, b.color, 15, align);
+  if (v.teraType) badges.push({ label: `テラス${v.teraType}`, color: typeColor(v.teraType) });
+  const bsize = badges.length >= 3 ? 13 : 15;
+  for (const b of align === 'end' ? [...badges].reverse() : badges) {
+    const r = badge(bx, 198, b.label, b.color, bsize, align);
     out.push(r.svg);
-    bx += align === 'end' ? -(r.w + 8) : r.w + 8;
+    bx += dir * (r.w + 6);
   }
 
-  out.push(text(x, 272, v.details.join(' / '), { size: 18, fill: '#c9d1e0', anchor: align, maxW }));
+  // 持ち物（アイコンつき）
+  const itemLabel = v.item ?? '持ち物なし';
+  const iconW = itemIcon ? 36 : 0;
+  const isz = fit(itemLabel, 18, maxW - iconW);
+  const tw = textWidth(itemLabel, isz);
+  if (itemIcon) {
+    const ix = align === 'end' ? x - tw - 34 : x - 2;
+    out.push(`<image href="${dataUri(itemIcon)}" x="${ix}" y="234" width="32" height="32" image-rendering="optimizeSpeed"/>`);
+  }
   out.push(
-    text(x, 302, `${v.stat.label} 実数値 ${v.stat.value}`, { size: 16, fill: '#8a93a6', anchor: align }),
+    text(align === 'end' ? x : x + iconW, 257, itemLabel, { size: isz, weight: 700, fill: v.item ? '#e6ebf5' : '#59627a', anchor: align }),
   );
+
+  // 特性・性格 / 努力値など
+  out.push(text(x, 284, [v.ability, v.nature].filter(Boolean).join(' / '), { size: 16, fill: '#c9d1e0', anchor: align, maxW }));
+  const line3 = [v.evs, ...v.extras, `${v.stat.label}実数値 ${v.stat.value}`].join(' / ');
+  out.push(text(x, 308, line3, { size: 15, fill: '#8a93a6', anchor: align, maxW }));
   return out.join('');
 }
 
-export function renderSvg(v: CalcView): string {
+export function renderSvg(v: CalcView, img: RenderImages = {}): string {
   const pad = 60;
   const s: string[] = [];
   s.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
@@ -113,9 +129,20 @@ export function renderSvg(v: CalcView): string {
   }
 
   // 中段：攻撃側 → 防御側
-  s.push(side(v.attacker, pad, 'start', '攻撃側'));
-  s.push(side(v.defender, W - pad, 'end', '防御側'));
-  s.push(text(W / 2, 205, '▶', { size: 40, fill: '#59627a', anchor: 'middle' }));
+  const hasSprites = !!(img.attacker || img.defender);
+  const sideW = hasSprites ? 262 : 410;
+  s.push(side(v.attacker, pad, 'start', '攻撃側', sideW, img.attackerItem));
+  s.push(side(v.defender, W - pad, 'end', '防御側', sideW, img.defenderItem));
+  // ポケモンの画像：攻撃側は左右反転して向かい合わせる
+  const SP = 150;
+  const spY = 108;
+  if (img.attacker) {
+    s.push(`<g transform="translate(${W / 2 - 20} ${spY}) scale(-1 1)"><image href="${dataUri(img.attacker)}" x="0" y="0" width="${SP}" height="${SP}"/></g>`);
+  }
+  if (img.defender) {
+    s.push(`<image href="${dataUri(img.defender)}" x="${W / 2 + 20}" y="${spY}" width="${SP}" height="${SP}"/>`);
+  }
+  s.push(text(W / 2, 196, '▶', { size: hasSprites ? 26 : 40, fill: '#59627a', anchor: 'middle' }));
 
   // 結果
   const pct = `${v.minPct.toFixed(1)}% 〜 ${v.maxPct.toFixed(1)}%`;
@@ -154,8 +181,8 @@ export function renderSvg(v: CalcView): string {
   return s.join('');
 }
 
-export function renderPng(v: CalcView): Buffer {
-  const svg = renderSvg(v);
+export function renderPng(v: CalcView, img: RenderImages = {}): Buffer {
+  const svg = renderSvg(v, img);
   const r = new Resvg(svg, {
     font: { fontFiles: FONT_FILES, loadSystemFonts: false, defaultFontFamily: 'Noto Sans JP' },
     fitTo: { mode: 'width', value: W },

@@ -29,7 +29,14 @@ export interface CalcInput {
 
 export interface SideView {
   name: string;
-  details: string[]; // 表示用の補足（持ち物・特性・性格・努力値など）
+  speciesEn: string;
+  item?: string; // 持ち物（日本語）
+  itemEn?: string;
+  ability?: string;
+  nature?: string;
+  evs: string; // 「C252」「無振り」
+  extras: string[]; // 個体値・ランク補正・Lv・状態異常・残りHP
+  details: string[]; // 上をまとめた表示用（持ち物・特性・性格・努力値…）
   teraType?: string;
   types: string[];
   stat: { label: string; value: number };
@@ -104,24 +111,30 @@ function evText(s: SetSpec): string {
 }
 
 function sideView(s: SetSpec, p: Pokemon, statKey: 'atk' | 'spa' | 'def' | 'spd' | 'hp'): SideView {
-  const details = [
-    p.item ? ja('items', p.item) : '',
-    p.ability ? ja('abilities', p.ability) : '',
-    s.nature ? ja('natures', s.nature) : '',
-    evText(s),
-  ];
+  const extras: string[] = [];
   const ivs = (Object.keys(s.ivs) as (keyof typeof STAT_JA)[]).map((k) => `${STAT_JA[k]}${s.ivs[k]}`);
-  if (ivs.length) details.push(`個体値${ivs.join('')}`);
+  if (ivs.length) extras.push(`個体値${ivs.join('')}`);
   const boosts = (Object.keys(s.boosts) as (keyof typeof STAT_JA)[]).map(
     (k) => `${STAT_JA[k]}${s.boosts[k]! > 0 ? '+' : ''}${s.boosts[k]}`,
   );
-  if (boosts.length) details.push(boosts.join(' '));
-  if (s.level !== 50) details.push(`Lv${s.level}`);
-  if (s.status) details.push(STATUS_JA[s.status]);
-  if (s.hpPercent !== undefined) details.push(`残りHP${s.hpPercent}%`);
+  if (boosts.length) extras.push(boosts.join(' '));
+  if (s.level !== 50) extras.push(`Lv${s.level}`);
+  if (s.status) extras.push(STATUS_JA[s.status]);
+  if (s.hpPercent !== undefined) extras.push(`残りHP${s.hpPercent}%`);
+  const item = p.item ? ja('items', p.item) : undefined;
+  const ability = p.ability ? ja('abilities', p.ability) : undefined;
+  const nature = s.nature ? ja('natures', s.nature) : undefined;
+  const evs = evText(s);
   return {
     name: ja('species', p.name),
-    details: details.filter(Boolean),
+    speciesEn: p.name,
+    item,
+    itemEn: p.item,
+    ability,
+    nature,
+    evs,
+    extras,
+    details: [item, ability, nature, evs, ...extras].filter((x): x is string => !!x),
     teraType: s.teraType ? ja('types', s.teraType) : undefined,
     types: p.types.map((t) => ja('types', t)),
     stat: { label: STAT_JA[statKey], value: statKey === 'hp' ? p.maxHP() : p.stats[statKey] },

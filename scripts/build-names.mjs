@@ -180,9 +180,28 @@ for (const r of abilityRows) {
 }
 out.speciesAbilities = speciesAbilities;
 
+// --- 画像の番号（PokeAPI/sprites のファイル名） ---
+//   ポケモン: sprites/pokemon/other/home/<pokemon id>.png
+//   持ち物:   sprites/items/<identifier>.png
+const spriteSpecies = {};
+for (const r of readCsv('pokemon')) {
+  if (/gmax|totem/.test(r.identifier)) continue;
+  let sp = sSpecies.get(toID(r.identifier));
+  if (!sp) {
+    const f = smogonForm(r.identifier);
+    if (f && (Number(r.id) <= 10000 || f.includes('-'))) sp = f;
+  }
+  if (sp && !spriteSpecies[sp]) spriteSpecies[sp] = Number(r.id);
+}
+const itemIdent = new Map(readCsv('items').map((r) => [r.id, r.identifier]));
+const spriteItems = {};
+for (const [id, en] of idToEn.items) spriteItems[en] ??= itemIdent.get(id);
+out.sprites = { species: spriteSpecies, items: spriteItems };
+
 fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/names.json', JSON.stringify(out));
 for (const [k, v] of Object.entries(out)) {
-  if (v.toEn) console.log(k, Object.keys(v.toEn).length, 'keys /', Object.keys(v.toJa).length, 'entries');
+  if (v?.toEn) console.log(k, Object.keys(v.toEn).length, 'keys /', Object.keys(v.toJa).length, 'entries');
 }
 console.log('speciesAbilities', Object.keys(speciesAbilities).length);
+console.log('sprites', Object.keys(spriteSpecies).length, 'species /', Object.keys(spriteItems).length, 'items');
