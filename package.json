@@ -1,0 +1,32 @@
+{
+  "name": "pkdamagebot",
+  "version": "1.0.0",
+  "description": "ダメ計Bot — ポケモン対戦のダメージ計算結果を画像にしてDiscordに貼るBot",
+  "scripts": {
+    "calc": "tsx src/cli.ts",
+    "start": "tsx src/cli.ts",
+    "build:names": "node scripts/build-names.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@expo-google-fonts/noto-sans-jp": "^0.4.4",
+    "@inquirer/prompts": "^9.0.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "@smogon/calc": "^0.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tabtt3/pkdamagebot.git"
+  }
+}
