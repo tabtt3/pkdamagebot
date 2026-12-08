@@ -6,7 +6,9 @@
     "calc": "tsx src/cli.ts",
     "start": "tsx src/cli.ts",
     "build:names": "node scripts/build-names.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bot": "node --env-file=.env --import tsx src/discord/bot.ts",
+    "register": "node --env-file=.env --import tsx src/discord/register.ts"
   },
   "author": "",
   "license": "ISC",
@@ -14,7 +16,8 @@
     "@expo-google-fonts/noto-sans-jp": "^0.4.4",
     "@inquirer/prompts": "^9.0.0",
     "@resvg/resvg-js": "^2.6.2",
-    "@smogon/calc": "^0.12.0"
+    "@smogon/calc": "^0.12.0",
+    "discord.js": "^14.28.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
@@ -23,7 +26,7 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.6"
   },
   "repository": {
     "type": "git",
